@@ -164,6 +164,23 @@ export type Project = {
 
 export const PROJECTS: Project[] = [
   {
+    title: "Freeze",
+    category: "Hack the North 2026 · Backend engineering",
+    description: "I built telemetry and replay infrastructure for a team simulation that coordinates camera towers and aircraft. The controller keeps running when a dashboard or database consumer falls behind.",
+    stack: ["Python", "FastAPI", "WebSockets", "Docker", "TimescaleDB"],
+    metric: "400 paired synthetic missions · +5.73 percentage points in aircraft tracking custody (team)",
+    image: {
+      src: "/freeze/freeze-mission.webp",
+      width: 1920,
+      height: 1080,
+      alt: "Freeze simulation dashboard with the mission map, terrain and modeled camera views",
+    },
+    mediaFit: "contain",
+    link: "/freeze/",
+    linkLabel: "Read the case study",
+    visual: "wireframe",
+  },
+  {
     title: "Descent into Madness",
     description: "My browser card roguelike. Explore the dungeon, build a deck, and keep your sanity through each fight.",
     stack: ["Game development", "Deckbuilding", "Pixel art"],
