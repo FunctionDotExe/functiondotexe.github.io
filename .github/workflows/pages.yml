@@ -36,6 +36,29 @@ jobs:
       - name: Audit dependencies
         run: pnpm audit --audit-level high
 
+      - name: Identify affected packages and test patched versions
+        if: github.event_name == 'pull_request'
+        env:
+          npm_config_ignore_scripts: "true"
+        run: |
+          pnpm audit --json > "$RUNNER_TEMP/before.json" || test "$?" -eq 1
+          node -e 'const a=require(process.argv[1]); for (const v of Object.values(a.advisories || {})) console.log(v.module_name,v.severity,v.vulnerable_versions,v.patched_versions,v.url)' "$RUNNER_TEMP/before.json"
+          pnpm audit --fix=update
+          pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+          git diff --stat -- package.json pnpm-lock.yaml pnpm-workspace.yaml
+          pnpm audit --audit-level moderate
+
+      - name: Save proposed dependency updates for review
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-dependency-files
+          path: |
+            package.json
+            pnpm-lock.yaml
+            pnpm-workspace.yaml
+          retention-days: 1
+
       - name: Check types
         run: pnpm typecheck
 
