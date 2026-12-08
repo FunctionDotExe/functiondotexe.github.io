@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1723">
+  <meta name="description" content="How Ruben Maxwell kept a 10 Hz simulation controller responsive, verified its recordings and tested the WebSocket lifecycle for Freeze at Hack the North.">
+  <title>Freeze · Backend engineering | Ruben Maxwell</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header><a href="/#projects">← Selected Work</a><span>Ruben Maxwell</span></header>
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div class="kicker">Hack the North 2026 <span>/</span> WHITEOUT challenge</div>
+      <h1 id="title">Freeze<span>.</span></h1>
+      <p class="deck">Keeping a 10 Hz mission controller responsive</p>
+      <p>Our team built an Arctic simulation in which camera towers and aircraft track ships. I worked on what happens when a dashboard falls behind, a camera repeats a sighting, or a developer wants to replay a failed run.</p>
+      <figure class="cover">
+        <a href="./freeze-mission.webp"><img src="./freeze-mission.webp" width="1920" height="1080" alt="Freeze mission dashboard showing the fleet map, terrain and modeled tower and aircraft camera feeds"></a>
+        <figcaption>Mission dashboard <span>Recorded simulation footage</span></figcaption>
+      </figure>
+    </section>
+    <section aria-labelledby="backend">
+      <p class="kicker">My contribution</p>
+      <h2 id="backend">One controller, several downstream consumers</h2>
+      <div class="split"><div><h3>Keep the loop moving</h3><p>A slow database write or dashboard client could delay the next control tick. I isolated those consumers and the optional advisor so the controller could keep processing observations. I added freshness checks and deduplication to keep repeated camera frames from becoming fresh evidence.</p></div>
+      <div><h3>Make a run explainable</h3><p>I assigned stable IDs to command intents and recorded their dispatch outcomes. A bounded recording preserves the evidence behind a decision. Replay checks the recording’s integrity and runs it through the tracker and controller with vehicle transmission disabled.</p></div></div>
+      <figure class="diagram"><a href="./architecture.svg"><img loading="lazy" src="./architecture.svg" width="1200" height="720" alt="Sensors feed observation validation and the controller. Dispatch tracks outcomes, telemetry isolates consumers, and bounded recordings feed replay."></a>
+      <figcaption>Logical system architecture <span>Blue outlines mark areas touched by my backend PR</span></figcaption></figure>
+      <p><strong>How I tested it.</strong> My merged PR reports 52 passing backend tests, including the observation-to-tracker-to-WebSocket path and optional-service failures. A loopback test delivered 20 distinct frames in about two seconds. The WebSocket cleanup race regression passed all 100 repetitions.</p>
+      <a class="source" href="https://github.com/Yd025/HTNV1/pull/1">Read my merged backend PR ↗</a>
+    </section>
+    <section aria-labelledby="evaluation">
+      <p class="kicker">Team evaluation</p>
+      <h2 id="evaluation">How long could the aircraft hold contact?</h2>
+      <p>The team compared the final strategy with optimized release 0.2 on the same <strong>400 held-out synthetic missions</strong>. Aircraft custody is the share of sampled mission time with a correct estimate and fresh, confirmed aircraft evidence.</p>
+      <div class="chart"><strong>+5.73 <small>percentage points</small></strong>
+        <p>Aircraft custody · paired 95% interval +3.46 to +8.05 points</p>
+        <div class="bar-row"><span>Release 0.2</span><div class="track"><b class="baseline"></b></div><span>24.07%</span></div>
+        <div class="bar-row"><span>Final revision</span><div class="track"><b class="final"></b></div><span>29.80%</span></div>
+        <small>Bars show the share of total sampled mission time on a 0–100% scale.</small>
+      </div>
+      <table><caption>Tradeoffs across the same 400 missions</caption>
+        <thead><tr><th scope="col">Metric</th><th scope="col">Release 0.2</th><th scope="col">Final</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Confirmed ship detection</th><td>68.75%</td><td>70.00%</td></tr>
+          <tr><th scope="row">Mean longest contact gap</th><td>113.98 s</td><td>106.28 s</td></tr>
+          <tr><th scope="row">Position error (RMSE)</th><td>237.91 m</td><td>268.83 m</td></tr>
+          <tr><th scope="row">False confirmed contacts</th><td>7</td><td>12</td></tr>
+          <tr><th scope="row">Sampled-water coverage</th><td>84.04%</td><td>78.73%</td></tr>
+          <tr><th scope="row">Mean combined aircraft travel</th><td>7.113 km</td><td>7.059 km</td></tr>
+        </tbody></table>
+      <p>The custody gain corresponds to about 24% more time in contact relative to release 0.2. Position error increased, false contacts rose, and the aircraft covered less water. The intervals for detection and the longest gap included zero.</p>
+      <details><summary>Evaluation method and limits</summary>
+      <p>The team selected the strategy using separate training and validation missions. Each five-minute evaluation mission contributed 61 samples, including misses. Confirmation required repeated, consistent observations within 150 m of evaluator truth. Custody also required aircraft evidence at most ten seconds old. The intervals use 2,000 paired whole-mission bootstrap samples.</p>
+      <p>These figures measure a team strategy in simulation. Live-camera accuracy and operational fleet reliability require separate validation. My PR tested backend behavior. Its tests did not measure the strategy’s effect on custody.</p></details>
+      <div class="sources"><a href="https://github.com/Yd025/HTNV1/blob/main/freeze-algorithm-results.md">Algorithm results ↗</a><a href="https://github.com/Yd025/HTNV1/blob/main/README.md">Release and methodology ↗</a></div>
+    </section>
+  </main>
+  <footer><a href="/#projects">← Back to Selected Work</a></footer>
+</body>
+</html>
